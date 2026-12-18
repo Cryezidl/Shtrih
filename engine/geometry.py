@@ -1,5 +1,5 @@
 """Геометрия в координатах холста, ось Y направлена вниз."""
-from math import dist
+from math import atan2, cos, dist, pi, remainder, tau
 from itertools import pairwise
 
 
@@ -68,4 +68,73 @@ def evaluate(kind, a, b, raw):
         raise ValueError("Слишком короткий штрих. Попробуй ещё раз.")
     if kind == "line" and dist(a, b) > 0:
         return line(a, b, points, length)
+    if kind in ("circle", "free"):
+        return circle(a, b, points, length, kind == "free")
+    if kind == "depth" and dist(a, b) > 0:
+        return depth(a, b, points, length)
     raise ValueError("Проверь параметры задания.")
+
+
+def circle(center, start, points, length, free):
+    samples = points[:-1] if points[0] == points[-1] else points
+    count = len(samples)
+    if free:
+        center = [sum(axis) / count for axis in zip(*samples)]
+    radii = [dist(p, center) for p in samples]
+    radius = sum(radii) / count if free else dist(center, start)
+    if radius < 20:
+        raise ValueError("Нарисуй окружность крупнее.")
+    errors = [abs(r - radius) for r in radii]
+    mean = sum(errors) / count / radius
+    angles = [atan2(y - center[1], x - center[0]) for x, y in points]
+    turns = abs(sum(remainder(b - a, tau) for a, b in pairwise(angles))) / tau
+    gap = dist(points[0], points[-1]) / radius
+    miss = 0 if free else dist(start, points[0]) / radius
+    travel = length / (tau * radius)
+    value = (quality(mean, .3) * .65 + quality(gap, .6) * .2 + quality(miss, .5) * .15)
+    value *= quality(abs(turns - 1), 1) * quality(abs(travel - 1), 1)
+    peak = errors.index(max(errors))
+    mark = samples[peak]
+    if turns > 1.3 or travel > 1.45:
+        hint = "Остановись после одного оборота."
+    elif turns < .7 or gap > .25:
+        hint, mark = "Заверши полный оборот и замкни контур.", points[-1]
+    elif miss > .15:
+        hint, mark = "Начни с отмеченной точки A.", points[0]
+    elif errors[peak] > 4:
+        hint = "Здесь уменьши радиус." if radii[peak] > radius else "Здесь увеличь радиус."
+    else:
+        hint = "Ровный круг! Попробуй следующий."
+    data = result(value, mark, hint, turns=turns, gap=gap, mean=mean,
+                  center=center, radius=radius, travel=travel)
+    data["reference"] = [*center, radius]
+    return data
+
+
+def depth(a, v, points, length):
+    origin, end = points[0], points[-1]
+    size, span = dist(a, v), dist(origin, end)
+    if span < 5:
+        raise ValueError("Проведи ребро без возврата к началу.")
+    dx, dy = end[0] - origin[0], end[1] - origin[1]
+    vx, vy = v[0] - a[0], v[1] - a[1]
+    alignment = (dx * vx + dy * vy) / (size * span)
+    start = dist(origin, a)
+    shape = line(origin, end, points, length)
+    value = (quality(1 - alignment, 1 - cos(pi / 6)) * quality(start, size * .15)
+             * shape["score"] / 100 * min(1, span / (.3 * size)))
+    mark = end
+    if start > size * .05:
+        hint, mark = "Начни точно из угла A.", origin
+    elif dy * (v[1] - origin[1]) <= 0 or alignment <= 0:
+        hint, value = "Веди ребро в сторону точки V на горизонте.", 0
+    elif (v[1] - origin[1]) / dy <= 1:
+        hint, value = "Остановись до горизонта.", 0
+    elif span < size * .3:
+        hint = "Проведи ребро длиннее."
+    elif alignment < .999:
+        hint = "Направь ребро точнее к V. Пунктир показывает продолжение."
+    else:
+        hint, mark = shape["hint"], shape["mark"]
+    return result(value, mark, hint, cosine=alignment, start=start, span=span,
+                  mean=shape["metrics"]["mean"])

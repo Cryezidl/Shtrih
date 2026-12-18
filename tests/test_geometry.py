@@ -24,3 +24,22 @@ class Lines(unittest.TestCase):
         dense = [(x, x / 5) for x in range(50)]
         self.assertEqual(self.check_line(*dense, (50, 10), (100, 0)),
                          self.check_line((0, 0), (50, 10), (100, 0)))
+
+class Shapes(unittest.TestCase):
+    def test_circles(self):
+        from math import tau, cos, sin
+        ring = [(100*cos(i*tau/100), 100*sin(i*tau/100)) for i in range(201)]
+        for kind in ("free", "circle"):
+            def score(points):
+                return evaluate(kind, (0, 0), (100, 0), points)["score"]
+            self.assertGreaterEqual(score(ring[:101]), 98)
+            for path in [ring[:26], ring, ring[:51]+ring[49::-1]]:
+                self.assertLess(score(path), 45)
+            self.assertLess(score([(x, y*.6) for x, y in ring[:101]]), 85)
+
+    def test_depth(self):
+        def score(end):
+            return evaluate("depth", (0, 0), (100, -100), [(0, 0), end])["score"]
+        self.assertEqual(score((50, -50)), 100)
+        for end in [(-50, 50), (100, 0), (10, -10), (110, -110), (50, -30)]:
+            self.assertLess(score(end), 100)
