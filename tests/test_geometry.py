@@ -45,3 +45,20 @@ class Shapes(unittest.TestCase):
         for end in [(-50, 50), (100, 0), (10, -10), (110, -110), (50, -30)]:
             self.assertLess(score(end), 100)
 
+
+    def test_perspective_horizon(self):
+        def score(t):
+            return evaluate("depth", (0, 0), (200, -100),
+                            [(0, 0), (200*t, -100*t)])["score"]
+        self.assertEqual(score(.5), 100)
+        self.assertEqual(score(1), 50)
+        self.assertGreater(score(.99), score(1.01))
+        self.assertLessEqual(score(.99)-score(1.01), 11)
+        self.assertEqual(score(1.1), 0)
+
+    def test_extra_arc(self):
+        from math import tau, cos, sin
+        ring = [(100*cos(i*tau/100), 100*sin(i*tau/100)) for i in range(109)]
+        for kind in ("circle", "free"):
+            data = evaluate(kind, (0, 0), (100, 0), ring)
+            self.assertIn("раньше", data["hint"])

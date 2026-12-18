@@ -99,12 +99,15 @@ def circle(center, start, points, length, free):
     mark = samples[peak]
     if turns > 1.3 or travel > 1.45:
         hint = "Остановись после одного оборота."
+    elif turns > 1.02 and gap > .15:
+        hint, mark = "Ты прошёл точку старта. Остановись чуть раньше.", points[-1]
     elif turns < .7 or gap > .25:
         hint, mark = "Заверши полный оборот и замкни контур.", points[-1]
     elif miss > .15:
         hint, mark = "Начни с отмеченной точки A.", points[0]
     elif errors[peak] > 4:
-        hint = "Здесь уменьши радиус." if radii[peak] > radius else "Здесь увеличь радиус."
+        direction = "ближе к центру" if radii[peak] > radius else "дальше от центра"
+        hint = f"Здесь веди на {errors[peak]:.0f} px {direction}."
     else:
         hint = "Ровный круг! Попробуй следующий."
     data = result(value, mark, hint, turns=turns, gap=gap, mean=mean,
@@ -123,21 +126,25 @@ def depth(a, v, points, length):
     alignment = (dx * vx + dy * vy) / (size * span)
     start = dist(origin, a)
     shape = line(origin, end, points, length)
+    # Доля пути по вертикали. У горизонта сохраняется половина
+    # баллов за геометрию, при перелёте на 10% штраф достигает 100%.
+    height = v[1] - origin[1]
+    progress = dy / height if height else 0
+    stop = quality(max(0, progress - .9), .2)
     value = (quality(1 - alignment, 1 - cos(pi / 6)) * quality(start, size * .15)
-             * shape["score"] / 100 * min(1, span / (.3 * size)))
+             * shape["score"] / 100 * min(1, 3 * span / size) * stop)
     mark = end
     if start > size * .05:
         hint, mark = "Начни точно из угла A.", origin
-    elif dy * (v[1] - origin[1]) <= 0 or alignment <= 0:
+    elif progress <= 0 or alignment <= 0:
         hint, value = "Веди ребро в сторону точки V на горизонте.", 0
-    elif (v[1] - origin[1]) / dy <= 1:
-        hint, value = "Остановись до горизонта.", 0
-    elif span < size * .3:
+    elif progress > .9:
+        hint = "Остановись раньше, примерно на полпути к V."
+    elif span < size / 3:
         hint = "Проведи ребро длиннее."
     elif alignment < .999:
         hint = "Направь ребро точнее к V. Пунктир показывает продолжение."
     else:
         hint, mark = shape["hint"], shape["mark"]
     return result(value, mark, hint, cosine=alignment, start=start, span=span,
-                  mean=shape["metrics"]["mean"])
-
+                  mean=shape["metrics"]["mean"], progress=progress, stop=stop)
