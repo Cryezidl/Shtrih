@@ -16,6 +16,9 @@ public class Shtrih extends JPanel {
     final JButton history = button("История", false), retry = button("Повторить", false),
             next = button("Дальше  →", true);
     final JLabel progress = label("", 16), message = label("", 16), score = label("", 21);
+    final JButton play = button("Пример", false);
+    final JLabel tally = label("", 15);
+    final int[] scores = new int[5];
     final Board board = new Board();
     UUID round;
     Exercise exercise;
@@ -59,8 +62,13 @@ public class Shtrih extends JPanel {
             box.setMaximumSize(new Dimension(190, 38));
         }
         add(row(label("Штрих", 28), Box.createHorizontalGlue(), mode, difficulty,
-                history, Box.createHorizontalGlue(), progress), BorderLayout.NORTH);
-        add(board);
+                play, history, Box.createHorizontalGlue(), progress), BorderLayout.NORTH);
+        JPanel center = new JPanel(new BorderLayout());
+        center.setOpaque(false);
+        center.add(board);
+        center.add(row(tally, Box.createHorizontalGlue()), BorderLayout.SOUTH);
+        add(center);
+        play.addActionListener(e -> board.togglePlayback());
         add(row(score, message, Box.createHorizontalGlue(), retry, next), BorderLayout.SOUTH);
         mode.addActionListener(e -> reset());
         difficulty.addActionListener(e -> reset());
@@ -86,6 +94,7 @@ public class Shtrih extends JPanel {
     int level() { return difficulty.getSelectedIndex()+1; }
     void reset() {
         round = UUID.randomUUID();
+        Arrays.fill(scores, -1);
         task = 1;
         done = false;
         generate();
@@ -101,7 +110,9 @@ public class Shtrih extends JPanel {
         clear();
     }
     void clear() {
+        board.stopPlayback();
         result = null;
+        scores[task-1] = -1;
         board.stroke.clear();
         score.setText("");
         message.setText(exercise.instruction());
@@ -109,6 +120,12 @@ public class Shtrih extends JPanel {
         board.repaint();
     }
     void controls() {
+        int sum = Arrays.stream(scores).filter(n -> n >= 0).sum();
+        StringBuilder text = new StringBuilder("Раунд     ");
+        for (int n : scores) text.append(n < 0 ? "—" : n).append("      ");
+        tally.setText(text + "   /   " + sum + " из 500");
+        play.setEnabled(!busy);
+        play.setText(board.timer.isRunning() ? "Стоп" : result == null ? "Пример" : "Мой штрих");
         history.setEnabled(!busy);
         mode.setEnabled(!busy);
         difficulty.setEnabled(!busy);
@@ -116,6 +133,7 @@ public class Shtrih extends JPanel {
         next.setEnabled(!busy && result != null);
     }
     void send(String action, Consumer<String[]> accept) {
+        board.stopPlayback();
         String request = """
                 {"action":"%s","kind":"%s","level":%d,"round":"%s","task":%d,
                  "target":%s,"stroke":%s}
@@ -151,6 +169,38 @@ public class Shtrih extends JPanel {
     }
     class Board extends JPanel {
         final ArrayList<Sample> stroke = new ArrayList<>();
+        long started;
+        final Timer timer = new Timer(16, e -> {
+            if (fraction() >= 1.15) stopPlayback();
+            repaint();
+        });
+        double fraction() {
+            return (System.nanoTime() - started) / 1_800_000_000.0;
+        }
+        void stopPlayback() {
+            timer.stop();
+            play.setText(result == null ? "Пример" : "Мой штрих");
+            repaint();
+        }
+        void togglePlayback() {
+            if (timer.isRunning()) stopPlayback();
+            else {
+                started = System.nanoTime();
+                play.setText("Стоп");
+                timer.start();
+            }
+        }
+        void showExample(Graphics2D g, double t) {
+            g.setColor(INK);
+            g.setStroke(new BasicStroke(3, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            Point tip = exercise.example(0);
+            for (int i=1; i<=180*t; i++) {
+                Point p = exercise.example(i/180.0);
+                g.drawLine(tip.x, tip.y, p.x, p.y);
+                tip = p;
+            }
+            g.fillOval(tip.x-6, tip.y-6, 12, 12);
+        }
         Board() {
             setPreferredSize(new Dimension(900, 500));
             setBackground(PAPER);
@@ -164,6 +214,7 @@ public class Shtrih extends JPanel {
                 }
                 public void mousePressed(MouseEvent e) {
                     if (busy || result != null || !isLeftMouseButton(e)) return;
+                    board.stopPlayback();
                     drawing = true;
                     stroke.clear();
                     record(e);
@@ -176,6 +227,7 @@ public class Shtrih extends JPanel {
                     message.setText("Проверяем штрих…");
                     send("draw", reply -> {
                         result = reply;
+                        scores[task-1] = Integer.parseInt(reply[1]);
                         score.setText(reply[1] + " / 100");
                         message.setText(reply[4]);
                     });
@@ -197,12 +249,20 @@ public class Shtrih extends JPanel {
             }
             g.setColor(INK);
             g.setStroke(new BasicStroke(3, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            for (int i=1; i<stroke.size(); i++) {
+            boolean playing = timer.isRunning();
+            double t = playing ? Math.min(1, fraction()) : 1;
+            long cutoff = Long.MAX_VALUE;
+            if (playing && result != null) {
+                long first = stroke.getFirst().time;
+                cutoff = first + Math.round((stroke.getLast().time-first)*t);
+            }
+            for (int i=1; i<stroke.size() && stroke.get(i).time <= cutoff; i++) {
                 Point p = stroke.get(i-1).point, q = stroke.get(i).point;
                 g.drawLine(p.x,p.y,q.x,q.y);
             }
             exercise.guide(g, level(), result);
-            if (result != null) {
+            if (playing && result == null) showExample(g, t);
+            if (!playing && result != null) {
                 if (exercise instanceof Perspective p)
                     p.extension(g, stroke.getFirst().point, stroke.getLast().point);
                 if (!result[1].equals("100")) {
@@ -226,4 +286,3 @@ public class Shtrih extends JPanel {
         });
     }
 }
-

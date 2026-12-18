@@ -5,6 +5,7 @@ interface Exercise {
     String key();
     String instruction();
     String target();
+    Point example(double t);
     void guide(Graphics2D g, int level, String[] result);
 }
 
@@ -20,6 +21,9 @@ abstract class BaseExercise implements Exercise {
     }
     public String target() {
         return "[[" + a.x + "," + a.y + "],[" + b.x + "," + b.y + "]]";
+    }
+    public Point example(double t) {
+        return new Point((int)Math.round(a.x + t*(b.x-a.x)), (int)Math.round(a.y + t*(b.y-a.y)));
     }
     static void dot(Graphics2D g, Point p, String label) {
         g.setColor(GREEN);
@@ -62,6 +66,11 @@ class Circle extends BaseExercise {
         super(c, new Point(c.x + radius, c.y));
         this.free = free;
     }
+    public Point example(double t) {
+        double angle = 2*Math.PI*t;
+        int r = b.x-a.x;
+        return new Point(a.x+(int)Math.round(r*Math.cos(angle)), a.y+(int)Math.round(r*Math.sin(angle)));
+    }
     public String key() { return free ? "free" : "circle"; }
     public String instruction() {
         return free ? "Нарисуй окружность любого размера за один оборот."
@@ -90,8 +99,9 @@ class Perspective extends BaseExercise {
     Perspective() {
         super(new Point(pick(240, 430), pick(230, 325)), new Point(pick(600, 830), pick(60, 145)));
     }
+    public Point example(double t) { return super.example(t*.55); }
     public String key() { return "depth"; }
-    public String instruction() { return "Веди ребро из A к V. Пройди хотя бы треть пути и остановись до V."; }
+    public String instruction() { return "Веди из A к V. Остановись примерно на полпути."; }
     public void guide(Graphics2D g, int level, String[] result) {
         g.setColor(new Color(0x82919E));
         g.setStroke(new BasicStroke(2));
@@ -101,8 +111,15 @@ class Perspective extends BaseExercise {
             dash(g, GREEN);
             g.drawLine(a.x, a.y, b.x, b.y);
         }
-        dot(g, a, "A");
+        dot(g, a, "");
+        g.drawString("A", a.x-24, a.y-12);
         dot(g, b, "V");
+        if (level == 1 || result != null) {
+            Point stop = example(1);
+            g.setColor(GREEN);
+            g.drawOval(stop.x-9, stop.y-9, 18, 18);
+            g.drawString("Стоп", stop.x+12, stop.y+22);
+        }
     }
     void extension(Graphics2D g, Point start, Point end) {
         double dy = end.y - start.y;
@@ -110,7 +127,7 @@ class Perspective extends BaseExercise {
         double t = (b.y - start.y) / dy;
         if (t <= 1) return;
         int x = (int)Math.round(start.x + t * (end.x - start.x));
-        dash(g, RED);
+        dash(g, Math.abs(x-b.x) < 6 ? GREEN : RED);
         g.drawLine(end.x, end.y, x, b.y);
         g.drawLine(x, b.y, b.x, b.y);
         g.fillOval(x-4, b.y-4, 8, 8);

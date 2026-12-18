@@ -34,7 +34,7 @@ public class Smoke {
                 app.message.getWidth() < app.message.getPreferredSize().width)
             throw new AssertionError("feedback clipped");
         app.printAll(image.createGraphics());
-        try { ImageIO.write(image,"png",new File("build/preview.png")); }
+        try { ImageIO.write(image,"png",new File("build/"+app.exercise.key()+".png")); }
         catch (Exception e) { throw new RuntimeException(e); }
     }
     public static void main(String[] args) throws Exception {
@@ -43,7 +43,9 @@ public class Smoke {
             app = new Shtrih();
             app.setSize(app.getPreferredSize());
             layout(app);
+            app.play.doClick();
             event(MOUSE_PRESSED,new Point(5,5));
+            if (app.board.timer.isRunning()) throw new AssertionError("example interrupted");
             event(MOUSE_RELEASED,new Point(5,5));
         });
         waitForReply();
@@ -72,7 +74,12 @@ public class Smoke {
                 invokeAndWait(() -> {
                     if (app.result == null || Integer.parseInt(app.result[1])<70)
                         throw new AssertionError(app.message.getText());
-                    if (m==0 && app.task==1) snapshot();
+                    if (app.task==1) {
+                        app.play.doClick();
+                        if (!app.board.timer.isRunning()) throw new AssertionError("playback");
+                        app.play.doClick();
+                        snapshot();
+                    }
                     app.next.doClick();
                 });
                 waitForReply();
@@ -84,5 +91,3 @@ public class Smoke {
         }
     }
 }
-
-
