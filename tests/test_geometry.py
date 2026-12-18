@@ -9,6 +9,7 @@ class Lines(unittest.TestCase):
     def test_quality(self):
         a, b = (0, 0), (100, 0)
         self.assertEqual(self.check_line(a, b), 100)
+        self.assertLess(self.check_line(a, (5, 0)), 10)
         for stroke in [(a, (50, 20), b), (a, (70, 0)), (a, b, a, b), (b, a)]:
             self.assertLess(self.check_line(*stroke), 100)
 
@@ -43,3 +44,4 @@ class Shapes(unittest.TestCase):
         self.assertEqual(score((50, -50)), 100)
         for end in [(-50, 50), (100, 0), (10, -10), (110, -110), (50, -30)]:
             self.assertLess(score(end), 100)
+

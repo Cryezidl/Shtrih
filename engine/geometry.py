@@ -42,6 +42,8 @@ def line(a, b, points, length):
     efficiency = dist(points[0], points[-1]) / length
     value = (.5 * quality(error, size * .08) + .15 * quality(start, size * .12)
              + .15 * quality(end, size * .12) + .2 * efficiency)
+    # Короткий фрагмент на прямой не заменяет весь отрезок.
+    value *= min(1, dist(points[0], points[-1]) / (.9 * size))
     mark = points[peak]
     if max(start, end) > max(4, abs(offsets[peak])):
         first = start > end
@@ -138,3 +140,4 @@ def depth(a, v, points, length):
         hint, mark = shape["hint"], shape["mark"]
     return result(value, mark, hint, cosine=alignment, start=start, span=span,
                   mean=shape["metrics"]["mean"])
+

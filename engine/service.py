@@ -21,11 +21,20 @@ def handle(req, path="shtrih.sqlite"):
             ORDER BY finished DESC, rowid DESC LIMIT 1
         """, (kind, level)).fetchone()
         if action == "history":
-            return [f"{date}   •   {score} / 100" for date, score in db.execute("""
+            rounds = [f"{date}   •   {total} / 500" for date, total in db.execute("""
+                SELECT datetime(finished,'localtime'), total FROM rounds
+                WHERE exercise=? AND level=? AND total IS NOT NULL
+                ORDER BY finished DESC, rowid DESC LIMIT 5
+            """, (kind, level))]
+            attempts = [f"{date}   •   {score} / 100" for date, score in db.execute("""
                 SELECT datetime(created,'localtime'), score FROM attempts
                 JOIN rounds ON rounds.id=round_id WHERE exercise=? AND level=?
                 ORDER BY attempts.id DESC LIMIT 10
             """, (kind, level))]
+
+            if rounds:
+                return ["Раунды", *rounds, "Последние попытки", *attempts]
+            return attempts
 
         rid = req["round"]
         db.execute("INSERT OR IGNORE INTO rounds(id,exercise,level) VALUES(?,?,?)",
@@ -61,3 +70,4 @@ if __name__ == "__main__":
     except sqlite3.Error as error:
         print(error, file=sys.stderr)
         print("ERR\tНе удалось открыть или обновить базу SQLite.")
+
