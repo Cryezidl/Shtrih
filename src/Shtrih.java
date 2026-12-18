@@ -24,9 +24,12 @@ public class Shtrih extends JPanel {
     String[] result;
 
     static JLabel label(String text, int size) {
-        JLabel l = new JLabel(text);
+        JLabel l = new JLabel(text) {
+            public Dimension getMaximumSize() { return getPreferredSize(); }
+        };
         l.setFont(new Font("Segoe UI", Font.BOLD, size));
         l.setForeground(INK);
+
         return l;
     }
     static JButton button(String text, boolean primary) {
@@ -127,6 +130,7 @@ public class Shtrih extends JPanel {
                     busy = false;
                     accept.accept(reply);
                     controls();
+                    revalidate();
                     board.repaint();
                 });
             } catch (Exception e) {
@@ -222,3 +226,4 @@ public class Shtrih extends JPanel {
         });
     }
 }
+
