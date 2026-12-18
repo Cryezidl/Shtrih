@@ -1,10 +1,16 @@
 import javax.swing.*;
 import java.awt.*;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
 class History extends JPanel {
-    record Entry(String date, int score) {}
+    record Entry(LocalDateTime date, int score) {
+        String formatted(String pattern) {
+            return date.format(DateTimeFormatter.ofPattern(pattern));
+        }
+    }
     final List<Entry> rounds = new ArrayList<>();
     final List<Entry> attempts = new ArrayList<>();
     int best = -1;
@@ -15,7 +21,7 @@ class History extends JPanel {
             String[] fields = reply[i].split("[|]");
             if (fields[0].equals("B")) best = Integer.parseInt(fields[1]);
             else {
-                Entry entry = new Entry(fields[1], Integer.parseInt(fields[2]));
+                Entry entry = new Entry(LocalDateTime.parse(fields[1].replace(' ','T')), Integer.parseInt(fields[2]));
                 if (fields[0].equals("R")) rounds.addFirst(entry);
                 else attempts.add(entry);
             }
@@ -30,7 +36,7 @@ class History extends JPanel {
         list.add(Shtrih.label("Последние попытки", 16));
         list.add(Shtrih.label("Баллы", 16));
         for (Entry entry : attempts) {
-            list.add(new JLabel(entry.date));
+            list.add(new JLabel(entry.formatted("dd.MM.yyyy HH:mm:ss")));
             JProgressBar bar = new JProgressBar(0,100);
             bar.setForeground(BaseExercise.GREEN);
             bar.setValue(entry.score);
@@ -58,7 +64,7 @@ class History extends JPanel {
                 g.fillRoundRect(x-26,123-height,52,Math.max(2,height),6,6);
                 g.setColor(Shtrih.INK);
                 center(g,String.valueOf(entry.score),x,117-height);
-                center(g,entry.date.substring(5,16).replace('-','.'),x,145);
+                center(g,entry.formatted("dd.MM HH:mm"),x,145);
             }
             g.dispose();
         }
