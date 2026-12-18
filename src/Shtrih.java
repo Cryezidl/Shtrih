@@ -23,7 +23,21 @@ public class Shtrih extends JPanel {
     UUID round;
     Exercise exercise;
     int task;
-    boolean busy, done;
+    boolean busy, done, hasAttempt;
+    final JButton menu = button("←  Меню",false);
+    final JLabel title = label("",21), subtitle = label("",14);
+    Consumer<String> onProgress = data -> {};
+    final Timer notice = new Timer(5500,e -> updateTitle());
+    void updateTitle() {
+        title.setText(mode.getSelectedItem().toString());
+        subtitle.setText(difficulty.getSelectedItem().toString());
+        subtitle.setForeground(BaseExercise.GREEN);
+    }
+    void announce(String names) {
+        subtitle.setText("Достижение     " + names);
+        notice.setRepeats(false);
+        notice.restart();
+    }
     String[] result;
 
     static JLabel label(String text, int size) {
@@ -36,7 +50,27 @@ public class Shtrih extends JPanel {
         return l;
     }
     static JButton button(String text, boolean primary) {
-        JButton b = new JButton(text);
+        JButton b = new JButton(text) {
+            protected void paintComponent(Graphics graphics) {
+                Graphics2D g=Studio.smooth(graphics);
+                Color color=getBackground();
+                if (getModel().isPressed()) color=color.darker();
+                else if (getModel().isRollover()) color=color.equals(Color.WHITE)
+                        ? new Color(0xDBE9E5) : color.brighter();
+                g.setColor(isEnabled()?color:new Color(0xE2E6E3));
+                g.fillRoundRect(0,0,getWidth(),getHeight(),18,18);
+                if (hasFocus()) {
+                    g.setColor(getForeground());
+                    g.drawRoundRect(3,3,getWidth()-7,getHeight()-7,14,14);
+                }
+                g.dispose();
+                super.paintComponent(graphics);
+            }
+        };
+        b.setOpaque(false);
+        b.setContentAreaFilled(false);
+        b.setFocusPainted(false);
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         b.setBackground(primary ? BaseExercise.GREEN : Color.WHITE);
         b.setForeground(primary ? Color.WHITE : INK);
         b.setFont(new Font("Segoe UI", Font.BOLD, 15));
@@ -55,14 +89,14 @@ public class Shtrih extends JPanel {
     }
     Shtrih() {
         super(new BorderLayout(0, 14));
-        setBackground(new Color(0xEDF1EF));
+        setBackground(Studio.BG);
         setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
-        for (var box : new JComboBox[]{mode, difficulty}) {
-            box.setFont(new Font("Segoe UI", Font.PLAIN, 16));
-            box.setMaximumSize(new Dimension(190, 38));
-        }
-        add(row(label("Штрих", 28), Box.createHorizontalGlue(), mode, difficulty,
-                play, history, Box.createHorizontalGlue(), progress), BorderLayout.NORTH);
+        JPanel heading = new JPanel(new GridLayout(2,1));
+        heading.setOpaque(false);
+        heading.add(title);
+        heading.add(subtitle);
+        add(row(menu,heading, Box.createHorizontalGlue(),progress,
+                Box.createHorizontalStrut(12), play, history), BorderLayout.NORTH);
         JPanel center = new JPanel(new BorderLayout());
         center.setOpaque(false);
         center.add(board);
@@ -96,6 +130,9 @@ public class Shtrih extends JPanel {
         Arrays.fill(scores, -1);
         task = 1;
         done = false;
+        hasAttempt = false;
+        notice.stop();
+        updateTitle();
         generate();
     }
     void generate() {
@@ -123,6 +160,7 @@ public class Shtrih extends JPanel {
         StringBuilder text = new StringBuilder("Раунд     ");
         for (int n : scores) text.append(n < 0 ? "—" : n).append("      ");
         tally.setText(text + "   /   " + sum + " из 500");
+        menu.setEnabled(!busy);
         play.setEnabled(!busy);
         play.setText(board.timer.isRunning() ? "Стоп" : result == null ? "Пример" : "Мой штрих");
         history.setEnabled(!busy);
@@ -146,6 +184,8 @@ public class Shtrih extends JPanel {
                 invokeLater(() -> {
                     busy = false;
                     accept.accept(reply);
+                    if (reply[reply.length-1].startsWith("P|"))
+                        onProgress.accept(reply[reply.length-1]);
                     controls();
                     revalidate();
                     board.repaint();
@@ -203,6 +243,7 @@ public class Shtrih extends JPanel {
         Board() {
             setPreferredSize(new Dimension(900, 500));
             setBackground(PAPER);
+            setCursor(Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR));
             MouseAdapter pen = new MouseAdapter() {
                 boolean drawing;
                 void record(MouseEvent e) {
@@ -225,6 +266,7 @@ public class Shtrih extends JPanel {
                     record(e);
                     message.setText("Проверяем штрих…");
                     send("draw", reply -> {
+                        hasAttempt = true;
                         result = reply;
                         scores[task-1] = Integer.parseInt(reply[1]);
                         score.setText(reply[1] + " / 100");
@@ -277,7 +319,7 @@ public class Shtrih extends JPanel {
         invokeLater(() -> {
             var window = new JFrame("Штрих  /  Тренажёр рисунка");
             window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            window.setContentPane(new Shtrih());
+            window.setContentPane(new Studio());
             window.pack();
             window.setResizable(false);
             window.setLocationRelativeTo(null);
