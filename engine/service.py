@@ -8,8 +8,25 @@ from pathlib import Path
 from engine.geometry import evaluate
 
 
+def progress(db):
+    strokes, best = db.execute(
+        "SELECT count(*), coalesce(max(score),0) FROM attempts").fetchone()
+    rounds, kinds, advanced, record = db.execute("""
+        SELECT count(*), count(DISTINCT exercise), coalesce(sum(level=3),0),
+               coalesce(max(total),0)
+        FROM rounds WHERE total IS NOT NULL
+    """).fetchone()
+    return f"P|{strokes}|{rounds}|{best}|{kinds}|{advanced}|{record}"
+
+
 def handle(req, path="shtrih.sqlite"):
-    action, kind, level = req["action"], req["kind"], req["level"]
+    action = req["action"]
+    if action == "progress":
+        if not Path(path).exists():
+            return ["P|0|0|0|0|0|0"]
+        with closing(sqlite3.connect(path)) as db:
+            return [progress(db)]
+    kind, level = req["kind"], req["level"]
     if action == "draw":
         outcome = evaluate(kind, *req["target"], req["stroke"])
 
@@ -52,7 +69,7 @@ def handle(req, path="shtrih.sqlite"):
                         outcome["score"], json.dumps(outcome["metrics"]),
                         json.dumps(outcome["mark"]), outcome["hint"]))
             return [outcome["score"], *outcome["mark"], outcome["hint"],
-                    *outcome.get("reference", [])]
+                    *outcome.get("reference", []), progress(db)]
         if action != "finish":
             raise ValueError("Неизвестная команда.")
         scores = db.execute("""SELECT score FROM attempts WHERE id IN
@@ -61,7 +78,7 @@ def handle(req, path="shtrih.sqlite"):
             raise ValueError("Выполни все пять заданий.")
         total = sum(row[0] for row in scores)
         db.execute("UPDATE rounds SET finished=CURRENT_TIMESTAMP,total=? WHERE id=?", (total, rid))
-        return [total, previous[0] if previous else -1]
+        return [total, previous[0] if previous else -1, progress(db)]
 
 
 if __name__ == "__main__":
