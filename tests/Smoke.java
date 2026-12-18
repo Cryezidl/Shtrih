@@ -89,5 +89,20 @@ public class Smoke {
                 System.out.println(app.exercise.key()+" "+app.score.getText());
             });
         }
+        String[] data = Engine.call("""
+                {"action":"history","kind":"depth","level":1}
+                """);
+        invokeAndWait(() -> {
+            History history = new History(data);
+            if (history.rounds.size()!=1 || history.attempts.size()!=5 ||
+                    history.best != history.rounds.getFirst().score())
+                throw new AssertionError("history");
+            history.setSize(history.getPreferredSize());
+            layout(history);
+            var image = new BufferedImage(history.getWidth(),history.getHeight(),BufferedImage.TYPE_INT_RGB);
+            history.printAll(image.createGraphics());
+            try { ImageIO.write(image,"png",new File("build/history.png")); }
+            catch (Exception e) { throw new RuntimeException(e); }
+        });
     }
 }

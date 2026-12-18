@@ -86,8 +86,7 @@ public class Shtrih extends JPanel {
             });
         });
         history.addActionListener(e -> send("history", reply -> JOptionPane.showMessageDialog(this,
-                reply.length == 1 ? "Попыток пока нет." :
-                String.join("\n", Arrays.copyOfRange(reply, 1, reply.length)),
+                reply.length == 1 ? "Попыток пока нет." : new History(reply),
                 mode.getSelectedItem() + "  /  " + difficulty.getSelectedItem(), JOptionPane.PLAIN_MESSAGE)));
         reset();
     }

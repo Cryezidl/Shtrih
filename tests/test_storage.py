@@ -22,7 +22,8 @@ class Storage(unittest.TestCase):
                     handle(dict(req, task=task), path)
                 self.assertEqual(handle(dict(req, action="finish"), path), [500, last])
             history = handle(dict(req, action="history"), path)
-            self.assertEqual(sum("/ 100" in line for line in history), 10)
-            self.assertEqual(sum("/ 500" in line for line in history), 2)
+            self.assertEqual(sum(line.startswith("A|") for line in history), 10)
+            self.assertEqual(sum(line.startswith("R|") for line in history), 2)
+            self.assertIn("B|500", history)
             self.assertFalse(handle(dict(req, action="history", level=2), path))
-
+            self.assertFalse(handle(dict(req, action="history", kind="circle"), path))
