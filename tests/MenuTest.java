@@ -45,6 +45,36 @@ public class MenuTest {
             studio.resume.doClick();
             if(!game.isVisible() || game.round!=round) throw new AssertionError();
             snapshot("training");
+            Smoke.app=game;
+        });
+        for (int i=0; i<5; i++) {
+            invokeAndWait(() -> {
+                var ex=studio.game.exercise;
+                Smoke.event(java.awt.event.MouseEvent.MOUSE_PRESSED,ex.example(0));
+                Smoke.event(java.awt.event.MouseEvent.MOUSE_RELEASED,ex.example(1));
+            });
+            Smoke.waitForReply();
+            invokeAndWait(() -> {
+                Shtrih game=studio.game;
+                if(game.result==null) throw new AssertionError(game.message.getText());
+                if(game.task==1) {
+                    var first=game.result;
+                    game.menu.doClick();
+                    studio.resume.doClick();
+                    if(game.result!=first) throw new AssertionError("lost attempt");
+                }
+                if(game.task==5 && !game.subtitle.getText().contains("Разминка"))
+                    throw new AssertionError(game.subtitle.getText());
+                game.next.doClick();
+            });
+            Smoke.waitForReply();
+        }
+        invokeAndWait(() -> {
+            if (!studio.game.done || !studio.game.subtitle.getText().contains("Чистый лист")
+                    || !studio.count.getText().equals("6 из 6")) throw new AssertionError();
+            studio.game.menu.doClick();
+            if (studio.resume.isVisible()) throw new AssertionError("finished round");
+            System.out.println("Menu, resume and all six awards passed");
         });
     }
 }

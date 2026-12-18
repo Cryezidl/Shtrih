@@ -18,6 +18,7 @@ public class Shtrih extends JPanel {
     final JLabel progress = label("", 16), message = label("", 16), score = label("", 21);
     final JButton play = button("Пример", false);
     final JLabel tally = label("", 15);
+    final JLabel[] marks = new JLabel[5];
     final int[] scores = new int[5];
     final Board board = new Board();
     UUID round;
@@ -88,7 +89,7 @@ public class Shtrih extends JPanel {
         return panel;
     }
     Shtrih() {
-        super(new BorderLayout(0, 14));
+        super(new BorderLayout(0, 10));
         setBackground(Studio.BG);
         setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
         JPanel heading = new JPanel(new GridLayout(2,1));
@@ -100,7 +101,21 @@ public class Shtrih extends JPanel {
         JPanel center = new JPanel(new BorderLayout());
         center.setOpaque(false);
         center.add(board);
-        center.add(row(tally, Box.createHorizontalGlue()), BorderLayout.SOUTH);
+        JPanel strip = row(label("Раунд",15));
+        strip.setBorder(BorderFactory.createEmptyBorder(8,0,0,0));
+        for (int i=0;i<marks.length;i++) {
+            JLabel mark = new JLabel("",SwingConstants.CENTER);
+            mark.setFont(new Font("Segoe UI",Font.BOLD,14));
+            mark.setOpaque(true);
+            mark.setPreferredSize(new Dimension(56,24));
+            mark.setMaximumSize(mark.getPreferredSize());
+            marks[i] = mark;
+            strip.add(Box.createHorizontalStrut(7));
+            strip.add(mark);
+        }
+        strip.add(Box.createHorizontalGlue());
+        strip.add(tally);
+        center.add(strip, BorderLayout.SOUTH);
         add(center);
         play.addActionListener(e -> board.togglePlayback());
         add(row(score, message, Box.createHorizontalGlue(), retry, next), BorderLayout.SOUTH);
@@ -157,9 +172,13 @@ public class Shtrih extends JPanel {
     }
     void controls() {
         int sum = Arrays.stream(scores).filter(n -> n >= 0).sum();
-        StringBuilder text = new StringBuilder("Раунд     ");
-        for (int n : scores) text.append(n < 0 ? "—" : n).append("      ");
-        tally.setText(text + "   /   " + sum + " из 500");
+        for(int i=0; i<marks.length; i++) {
+            boolean current = i==task-1 && !done;
+            marks[i].setText(scores[i]<0 ? "—" : Integer.toString(scores[i]));
+            marks[i].setBackground(current ? INK : scores[i]<0 ? Color.WHITE : Studio.PAPER[0]);
+            marks[i].setForeground(current ? Color.WHITE : INK);
+        }
+        tally.setText(sum+" из 500");
         menu.setEnabled(!busy);
         play.setEnabled(!busy);
         play.setText(board.timer.isRunning() ? "Стоп" : result == null ? "Пример" : "Мой штрих");
