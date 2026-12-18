@@ -1,0 +1,50 @@
+@startuml
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+hide empty members
+class Studio {
+  start(index)
+  updateProgress(data)
+}
+class Shtrih {
+  round : UUID
+  task : int
+  generate()
+  send(action, accept)
+}
+class Board {
+  stroke : ArrayList<Sample>
+  paintComponent(graphics)
+}
+class Sample <<record>> {
+  point : Point
+  time : long
+}
+interface Exercise {
+  key()
+  instruction()
+  target()
+  example(t)
+  guide(g,level,result)
+}
+abstract class BaseExercise {
+  a : Point
+  b : Point
+}
+class Circle {
+  free : boolean
+}
+class Engine {
+  {static} call(request)
+}
+Studio *-- Shtrih
+Shtrih *-- Board
+Board *-- "0..*" Sample
+Shtrih --> Exercise
+Shtrih ..> Engine
+Shtrih ..> History
+Exercise <|.. BaseExercise
+BaseExercise <|-- Straight
+BaseExercise <|-- Circle
+BaseExercise <|-- Perspective
+@enduml

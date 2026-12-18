@@ -1,0 +1,32 @@
+@startuml
+!pragma layout smetana
+left to right direction
+hide circle
+entity exercises {
+  *id : TEXT <<PK>>
+}
+entity rounds {
+  *id : TEXT <<PK>>
+  --
+  *exercise : TEXT <<FK>>
+  *level : INTEGER
+  started : TEXT
+  finished : TEXT
+  total : INTEGER
+}
+entity attempts {
+  *id : INTEGER <<PK>>
+  --
+  *round_id : TEXT <<FK>>
+  *task : INTEGER
+  created : TEXT
+  *target : TEXT
+  *stroke : TEXT
+  *score : INTEGER
+  *metrics : TEXT
+  *mark : TEXT
+  *hint : TEXT
+}
+exercises ||--o{ rounds
+rounds ||--o{ attempts
+@enduml
