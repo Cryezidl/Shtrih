@@ -6,8 +6,12 @@ class Engine {
     static String[] call(String request) throws IOException, InterruptedException {
         Process process;
         try {
-            process = new ProcessBuilder(System.getProperty("python", "python"), "-X", "utf8",
-                    "-m", "engine.service").redirectError(ProcessBuilder.Redirect.INHERIT).start();
+            String launcher = System.getProperty("jpackage.app-path");
+            File home = launcher == null ? null : new File(launcher).getParentFile();
+            String python = home == null ? System.getProperty("python", "python")
+                    : new File(home, "app/python/python.exe").getAbsolutePath();
+            process = new ProcessBuilder(python, "-B", "-X", "utf8", "-m", "engine.service")
+                    .directory(home).redirectError(ProcessBuilder.Redirect.INHERIT).start();
         } catch (IOException e) {
             throw new IOException("Python не найден. Проверь путь к интерпретатору.", e);
         }

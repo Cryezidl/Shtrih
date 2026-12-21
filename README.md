@@ -2,13 +2,23 @@
 
 Игровой тренажёр основ рисования. Учебная практика по теме № 194 «Разработка обучающих игровых приложений».
 
-Java Swing отвечает за ввод и отображение штриха. Локальный процесс Python принимает JSON, проверяет геометрию и работает с SQLite. Для запуска нужны JDK 21 и Python 3.10+.
+## Запуск в Windows x64 без установки
+
+1. [Скачайте Shtrih-Windows-x64.zip](https://github.com/Cryezidl/Shtrih/releases/download/v1.0.0/Shtrih-Windows-x64.zip) из [Releases](https://github.com/Cryezidl/Shtrih/releases/tag/v1.0.0).
+2. Выберите «Извлечь всё» и распакуйте архив в доступную для записи папку, например «Документы».
+3. Откройте папку `Shtrih` и дважды щёлкните `Shtrih.exe`. Выберите упражнение «Прямая» и проведите линию между точками, удерживая левую кнопку мыши.
+
+Java и Python уже входят в сборку. После распаковки интернет не нужен. Оставьте папки `app` и `runtime` рядом с программой. История сохраняется в файле `shtrih.sqlite` рядом с `Shtrih.exe`. Для переноса прогресса закройте приложение и скопируйте всю папку.
+
+Кнопка Code → Download ZIP скачивает исходный код. Для запуска без установки выбирайте именно архив **Shtrih-Windows-x64.zip**.
 
 ![Главное меню с тестовыми данными](docs/menu.png)
 
 [Схемы, алгоритмы, результаты проверок и снимки интерфейса](docs/design.md)
 
-## Запуск
+## Запуск из исходного кода
+
+Для разработки нужны JDK 21 и Python 3.10+ с модулем sqlite3. Java Swing отвечает за ввод и отображение штриха. Локальный процесс Python принимает JSON, проверяет геометрию и работает с SQLite.
 
 В Windows откройте `run.cmd` из папки проекта. Нужны команды `java`, `javac` и `python`. Если Python установлен вне PATH, задайте в PowerShell переменную `$env:SHTRIH_PYTHON` с полным путём к python.exe. Внешние библиотеки не требуются.
 
@@ -18,6 +28,12 @@ Java Swing отвечает за ввод и отображение штриха
 javac -encoding UTF-8 -d build src/*.java
 java -Dpython=python -cp build Shtrih
 ```
+
+## Сборка portable-версии
+
+На Windows x64 с JDK 21 запустите в PowerShell `./portable.ps1`. Скрипт загружает встроенный Python 3.13.9 с python.org, проверяет SHA-256, создаёт среду Java через jlink и собирает приложение через jpackage. Путь к ZIP и контрольная сумма выводятся в конце сборки. Текущая база и результаты тестов в архив не включаются.
+
+В сборке используются [Eclipse Temurin 21](https://adoptium.net/temurin/releases/?version=21) и [CPython](https://www.python.org/downloads/release/python-3139/). Условия распространения находятся в `runtime/legal` и `app/python/LICENSE.txt`.
 
 ## Главное меню
 
