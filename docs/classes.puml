@@ -34,6 +34,11 @@ abstract class BaseExercise {
 class Circle {
   free : boolean
 }
+class Perspective {
+  v : Point[]
+  strokes : List<List<Sample>>
+  paint(g,result,playing,t)
+}
 class Engine {
   {static} call(request)
 }

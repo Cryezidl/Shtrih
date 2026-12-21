@@ -49,9 +49,7 @@ public class MenuTest {
         });
         for (int i=0; i<5; i++) {
             invokeAndWait(() -> {
-                var ex=studio.game.exercise;
-                Smoke.event(java.awt.event.MouseEvent.MOUSE_PRESSED,ex.example(0));
-                Smoke.event(java.awt.event.MouseEvent.MOUSE_RELEASED,ex.example(1));
+                Smoke.drawCube((Perspective)studio.game.exercise);
             });
             Smoke.waitForReply();
             invokeAndWait(() -> {

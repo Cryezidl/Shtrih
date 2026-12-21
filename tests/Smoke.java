@@ -37,6 +37,19 @@ public class Smoke {
         try { ImageIO.write(image,"png",new File("build/"+app.exercise.key()+".png")); }
         catch (Exception e) { throw new RuntimeException(e); }
     }
+    static void drawCube(Perspective cube) {
+        event(MOUSE_PRESSED,cube.v[0]);
+        event(MOUSE_RELEASED,cube.v[4]);
+        if(app.next.isEnabled())throw new AssertionError("partial cube");
+        app.undo.doClick();
+        if(!cube.strokes.isEmpty())throw new AssertionError("undo");
+        for(int i=8;i>=cube.fixed;i--){
+            int[] edge=Perspective.EDGES[i];
+            event(MOUSE_PRESSED,cube.v[edge[1]]);
+            event(MOUSE_RELEASED,cube.v[edge[0]]);
+        }
+        app.next.doClick();
+    }
     public static void main(String[] args) throws Exception {
         if (new File("shtrih.sqlite").exists()) throw new AssertionError("Use a fresh clone");
         invokeAndWait(() -> {
@@ -56,7 +69,7 @@ public class Smoke {
             for (int i=0; i<5; i++) {
                 invokeAndWait(() -> {
                     BaseExercise ex = (BaseExercise)app.exercise;
-                    if (ex instanceof Circle) {
+                    if (ex instanceof Perspective cube) {drawCube(cube);} else if (ex instanceof Circle) {
                         event(MOUSE_PRESSED,ex.b);
                         int r = ex.b.x-ex.a.x;
                         for (double t=.05; t<Math.PI*2; t+=.05)
@@ -90,7 +103,7 @@ public class Smoke {
             });
         }
         String[] data = Engine.call("""
-                {"action":"history","kind":"depth","level":1}
+                {"action":"history","kind":"cube","level":1}
                 """);
         invokeAndWait(() -> {
             History history = new History(data);

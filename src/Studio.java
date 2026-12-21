@@ -10,12 +10,12 @@ class Studio extends JPanel {
     static final Color[] PAPER = {new Color(0xD6EEE4), new Color(0xFFE7B4),
             new Color(0xE2DFFB), new Color(0xFBD9CA)};
     static final String[] CAPTIONS = {"Соедини две точки", "Сохрани заданный радиус",
-            "Замкни контур без образца", "Направь ребро к точке схода"};
+            "Замкни контур без образца", "Дострой куб · 1 точка схода"};
     record Award(String title, String goal, int target) {}
     static final Award[] AWARDS = {
-        new Award("Разминка", "Сделай 25 штрихов", 25),
+        new Award("Разминка", "Сделай 25 попыток", 25),
         new Award("Пять из пяти", "Заверши первый раунд", 1),
-        new Award("В яблочко", "Набери 100 за один штрих", 100),
+        new Award("В яблочко", "Набери 100 за одну попытку", 100),
         new Award("Универсал", "Пройди все четыре режима", 4),
         new Award("Чистый лист", "Заверши раунд без сетки", 1),
         new Award("Точная рука", "Набери 450 за раунд", 450)
@@ -110,13 +110,15 @@ class Studio extends JPanel {
     }
     void select(int index) {
         level=index;
+        CAPTIONS[3]=new String[]{"Дострой куб · 1 точка схода","Построй куб · 2 точки схода","Построй куб · 3 точки схода"}[index];
+        choices[3].repaint();
         for (int i=0;i<levels.length;i++) {
             levels[i].setBackground(i==index ? INK : Color.WHITE);
             levels[i].setForeground(i==index ? Color.WHITE : INK);
         }
     }
     void start(int index) {
-        if (active && !game.done && (game.result!=null || game.task>1 || game.hasAttempt)) {
+        if (active && !game.done && (game.result!=null || game.task>1 || game.hasAttempt || game.exercise instanceof Perspective p && !p.strokes.isEmpty())) {
             if (JOptionPane.showConfirmDialog(this,
                     "Начать новый раунд? Попытки сохранятся, текущий раунд прервётся.",
                     "Смена упражнения", JOptionPane.YES_NO_OPTION)!=JOptionPane.YES_OPTION) return;
@@ -129,7 +131,7 @@ class Studio extends JPanel {
     void updateProgress(String data) {
         int[] previous=stats;
         stats=Arrays.stream(data.substring(2).split("[|]")).mapToInt(Integer::parseInt).toArray();
-        summary.setText("Штрихов  " + stats[0] + "      Раундов  " + stats[1]);
+        summary.setText("Попыток  " + stats[0] + "      Раундов  " + stats[1]);
         collection.setEnabled(true);
         medals.removeAll();
         int earned=0;

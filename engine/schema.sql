@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS exercises (
     id TEXT PRIMARY KEY NOT NULL
 );
-INSERT OR IGNORE INTO exercises VALUES ('line'), ('circle'), ('free'), ('depth');
+INSERT OR IGNORE INTO exercises VALUES ('line'), ('circle'), ('free'), ('depth'), ('cube');
 
 CREATE TABLE IF NOT EXISTS rounds (
     id TEXT PRIMARY KEY NOT NULL,

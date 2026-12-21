@@ -65,6 +65,8 @@ def line(a, b, points, length):
 
 
 def evaluate(kind, a, b, raw):
+    if kind == "cube":
+        return cube(a, b, raw)
     points, length = resample([p[:2] for p in raw])
     if length < 5:
         raise ValueError("Слишком короткий штрих. Попробуй ещё раз.")
@@ -148,3 +150,77 @@ def depth(a, v, points, length):
         hint, mark = shape["hint"], shape["mark"]
     return result(value, mark, hint, cosine=alignment, start=start, span=span,
                   mean=shape["metrics"]["mean"], progress=progress, stop=stop)
+
+
+def cube(vertices, fixed, strokes):
+    """Match strokes bijectively to the visible edges, independent of order."""
+    from functools import lru_cache
+
+    edges = [(0, 2), (0, 1), (1, 3), (3, 2), (0, 4), (2, 6), (4, 6), (1, 5), (5, 4)]
+    if fixed not in (1, 4) or len(vertices) != 7 or len(strokes) != 9 - fixed:
+        raise ValueError("Дострой все видимые рёбра куба.")
+    paths = []
+    for stroke in strokes:
+        path, length = resample([p[:2] for p in stroke])
+        if dist(path[0], path[-1]) < 5:
+            raise ValueError("Ребро слишком короткое.")
+        paths.append((path, length))
+
+    def pair(i, j):
+        p = paths[i][0]
+        u, v = edges[j]
+        def cost(a, b):
+            return dist(vertices[a], p[0]) + dist(vertices[b], p[-1])
+        return min((cost(u, v), u, v), (cost(v, u), v, u))
+
+    @lru_cache(None)
+    def match(mask):
+        i = mask.bit_count()
+        if i == len(paths):
+            return 0, ()
+        options = []
+        for k in range(len(paths)):
+            if not mask & (1 << k):
+                cost, u, v = pair(i, k + fixed)
+                rest, order = match(mask | (1 << k))
+                options.append((cost + rest, ((u, v),) + order))
+        return min(options)
+
+    _, order = match(0)
+    joints = [[] for _ in vertices]
+    for u, v in edges[:fixed]:
+        joints[u].append(vertices[u])
+        joints[v].append(vertices[v])
+    for (u, v), (p, _) in zip(order, paths):
+        joints[u].append(p[0])
+        joints[v].append(p[-1])
+
+    grades, errors = [], []
+    for (u, v), (p, length) in zip(order, paths):
+        a, b = vertices[u], vertices[v]
+        size = dist(a, b)
+        start, end = tuple(p[0]), tuple(p[-1])
+        span = dist(start, end)
+        dx, dy = end[0]-start[0], end[1]-start[1]
+        offsets = [abs(dx*(y-start[1])-dy*(x-start[0]))/span for x, y in p]
+        peak = p[offsets.index(max(offsets))]
+        gap, joint = max((dist(q, r), q) for k, q in [(u, start), (v, end)] for r in joints[k])
+        miss, tip = max((dist(start, a), start), (dist(end, b), end))
+        direction = dist((dx/span, dy/span), ((b[0]-a[0])/size, (b[1]-a[1])/size))
+        # Tolerate a few pixels of mouse jitter at each corner.
+        metrics = [
+            (max(0, miss-4)/max(32, .38*size), tip, "Сверь вершину с образцом."),
+            (direction/.4, end, "Уточни наклон ребра."),
+            (max(0, gap-5)/35, joint, "Соедини рёбра в одной вершине."),
+            (abs(span-size)/(.48*size), tip, "Сравни длину ребра с образцом."),
+            (sum(offsets)/len(p)/max(6, .08*size) + 1-span/length, peak, "Веди ребро ровнее, без возврата.")]
+        loss, mark, hint = max(metrics, key=lambda x: x[0])
+        grade = round(100*quality(.55*loss + .45*sum(x[0] for x in metrics)/5, 1))
+        grades.append(grade)
+        errors.append((loss, mark, hint))
+    _, mark, hint = max(errors, key=lambda x: x[0])
+    score = round(sum(grades)/len(grades))
+    if min(grades) >= 90:
+        hint = "Отлично! Рёбра и вершины совпадают с образцом."
+    return dict(score=score, mark=list(map(round, mark)), hint=hint,
+                metrics=dict(edges=order, grades=grades), reference=grades)

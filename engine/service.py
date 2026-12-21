@@ -12,7 +12,7 @@ def progress(db):
     strokes, best = db.execute(
         "SELECT count(*), coalesce(max(score),0) FROM attempts").fetchone()
     rounds, kinds, advanced, record = db.execute("""
-        SELECT count(*), count(DISTINCT exercise), coalesce(sum(level=3),0),
+        SELECT count(*), count(DISTINCT CASE WHEN exercise='depth' THEN 'cube' ELSE exercise END), coalesce(sum(level=3),0),
                coalesce(max(total),0)
         FROM rounds WHERE total IS NOT NULL
     """).fetchone()
